@@ -1,0 +1,126 @@
+name: orchestrix
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: orchestrix-api
+    restart: unless-stopped
+    ports:
+      - "8002:8000"
+    environment:
+      APP_NAME: Orchestrix
+      APP_ENV: development
+      DEBUG: "true"
+      DATABASE_URL: postgresql+asyncpg://orchestrix:orchestrix@postgres:5432/orchestrix
+      REDIS_URL: redis://redis:6379/0
+      RABBITMQ_URL: amqp://orchestrix:orchestrix@rabbitmq:5672/
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      CORS_ORIGINS: '["http://localhost:5173"]'
+      LOG_LEVEL: INFO
+      LOG_JSON: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    volumes:
+      - ./app:/app/app
+      - ./alembic:/app/alembic
+    networks:
+      - orchestrix-network
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "curl",
+          "-f",
+          "http://localhost:8000/api/v1/health/live"
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: orchestrix-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: orchestrix
+      POSTGRES_PASSWORD: orchestrix
+      POSTGRES_DB: orchestrix
+    ports:
+      - "5433:5432"
+    volumes:
+      - orchestrix-postgres-data:/var/lib/postgresql/data
+    networks:
+      - orchestrix-network
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U orchestrix -d orchestrix"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: orchestrix-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - orchestrix-redis-data:/data
+    networks:
+      - orchestrix-network
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "redis-cli",
+          "ping"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: orchestrix-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: orchestrix
+      RABBITMQ_DEFAULT_PASS: orchestrix
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - orchestrix-rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - orchestrix-network
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "rabbitmq-diagnostics",
+          "-q",
+          "ping"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  orchestrix-network:
+    driver: bridge
+
+volumes:
+  orchestrix-postgres-data:
+  orchestrix-redis-data:
+  orchestrix-rabbitmq-data:

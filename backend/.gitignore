@@ -1,0 +1,46 @@
+# --- Environment -----------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# --- Python -----------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.installed.cfg
+*.egg
+
+# --- Virtual environments -----------------------------------------------------------
+.venv/
+venv/
+env/
+ENV/
+
+# --- Testing / coverage -----------------------------------------------------------
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.mypy_cache/
+.ruff_cache/
+
+# --- IDE -----------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+
+# --- OS -----------------------------------------------------------
+.DS_Store
+Thumbs.db
+
+# --- Docker / logs -----------------------------------------------------------
+*.log
+docker-compose.override.yml
+
+# --- Alembic -----------------------------------------------------------
+# (migration versions ARE tracked in git; nothing to ignore here yet)
